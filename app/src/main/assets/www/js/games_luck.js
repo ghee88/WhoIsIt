@@ -121,16 +121,22 @@ window.LuckGames = (() => {
     let destroyed = false;
     let rafId = null;
     let finishTimer = null;
+    let started = false;
 
     container.innerHTML = `
       <div class="stage-hud">
-        <div id="race-banner" class="hud-pill">🏁 꼴찌 ${config.taggerCount}명이 술래! 레이스 시작!</div>
+        <div id="race-banner" class="hud-pill">각자 캐릭터(P1~P${config.playerCount})를 확인하고 출발하세요! (꼴찌 ${config.taggerCount}명 술래)</div>
       </div>
       <canvas id="race-canvas" class="touch-canvas"></canvas>
+      <div id="race-start-wrap" style="position:absolute;left:18px;right:18px;bottom:24px;display:flex;justify-content:center;z-index:10;">
+        <button id="race-start-btn" class="action-pad go" style="height:74px;font-size:20px;">🏁 레이스 출발!!</button>
+      </div>
     `;
 
     const canvas = container.querySelector('#race-canvas');
     const banner = container.querySelector('#race-banner');
+    const startWrap = container.querySelector('#race-start-wrap');
+    const startBtn = container.querySelector('#race-start-btn');
     const ctx = canvas.getContext('2d');
 
     function resize() {
@@ -155,10 +161,19 @@ window.LuckGames = (() => {
       finishedAt: null,
     }));
 
-    let nextEventAt = performance.now() + 900;
+    let nextEventAt = 0;
     let lastTs = performance.now();
     let done = false;
-    FX.sfx.go();
+
+    startBtn.addEventListener('click', () => {
+      if (started) return;
+      started = true;
+      startWrap.style.display = 'none';
+      lastTs = performance.now();
+      nextEventAt = lastTs + 900;
+      banner.textContent = `🏁 꼴찌 ${config.taggerCount}명이 술래! 레이스 출발!!`;
+      FX.sfx.go();
+    });
 
     function triggerChaos(now) {
       const target = racers[Math.floor(Math.random() * racers.length)];
@@ -199,31 +214,33 @@ window.LuckGames = (() => {
       const dt = Math.min(0.05, (now - lastTs) / 1000);
       lastTs = now;
 
-      if (!done && now >= nextEventAt) {
+      if (started && !done && now >= nextEventAt) {
         triggerChaos(now);
         nextEventAt = now + 950 + Math.random() * 850;
       }
 
       let finishedCount = 0;
-      for (const r of racers) {
-        if (r.finishedAt) {
-          finishedCount++;
-          continue;
-        }
-        if (now > r.effectUntil) {
-          r.effect = '';
-          r.vel += ((9.5 + Math.random() * 5.5) - r.vel) * dt * 2.5;
-        }
-        r.pos = Math.max(0, Math.min(100, r.pos + r.vel * dt));
-        if (r.pos >= 100) {
-          r.finishedAt = now;
-          finishedCount++;
-          FX.sfx.tick(780);
+      if (started) {
+        for (const r of racers) {
+          if (r.finishedAt) {
+            finishedCount++;
+            continue;
+          }
+          if (now > r.effectUntil) {
+            r.effect = '';
+            r.vel += ((9.5 + Math.random() * 5.5) - r.vel) * dt * 2.5;
+          }
+          r.pos = Math.max(0, Math.min(100, r.pos + r.vel * dt));
+          if (r.pos >= 100) {
+            r.finishedAt = now;
+            finishedCount++;
+            FX.sfx.tick(780);
+          }
         }
       }
 
       // 결승선에 (N - K)명이 통과하면 즉시 남은 K명이 꼴찌 술래 확정!
-      if (!done && finishedCount >= config.playerCount - config.taggerCount) {
+      if (started && !done && finishedCount >= config.playerCount - config.taggerCount) {
         done = true;
         const ranked = [...racers].sort((a, b) => {
           if (a.finishedAt && b.finishedAt) return a.finishedAt - b.finishedAt;
@@ -257,7 +274,7 @@ window.LuckGames = (() => {
       ctx.clearRect(0, 0, w, h);
 
       const topPad = 76;
-      const bottomPad = 24;
+      const bottomPad = started ? 24 : 114;
       const laneH = (h - topPad - bottomPad) / racers.length;
       const startX = 48;
       const finishX = w - 34;
