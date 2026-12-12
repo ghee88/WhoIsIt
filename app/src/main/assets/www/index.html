@@ -56,7 +56,6 @@
 
       <!-- 메인 랜덤 실행 버튼 -->
       <button id="btn-random-start" class="random-cta">
-        <span class="cta-glow"></span>
         <span class="cta-icon">🎲</span>
         <span class="cta-text">
           <strong>랜덤 게임 START!</strong>
@@ -65,13 +64,22 @@
         <span class="cta-arrow">▶</span>
       </button>
 
-      <!-- 게임 목록 (개별 실행 + 랜덤 풀 ON/OFF) -->
-      <div class="section-bar">
-        <span class="section-title">미니게임 선택 <small>(우측 스위치로 랜덤 포함 설정)</small></span>
-        <button id="btn-toggle-all" class="chip-btn">전체 켜기</button>
-      </div>
+      <!-- 게임 목록 Show/Hide 토글 바 (기본 접힘) -->
+      <button id="btn-games-accordion" class="accordion-btn" aria-expanded="false">
+        <span class="accordion-left">
+          <span>🎮 미니게임 개별 선택 · ON/OFF</span>
+          <small id="accordion-count" class="accordion-badge">8 / 8</small>
+        </span>
+        <span id="accordion-chevron" class="accordion-chevron">▼</span>
+      </button>
 
-      <div id="game-grid" class="game-grid"></div>
+      <div id="games-drawer" class="games-drawer hidden">
+        <div class="section-bar">
+          <span class="section-title">우측 스위치로 랜덤 포함 설정</span>
+          <button id="btn-toggle-all" class="chip-btn">전체 켜기</button>
+        </div>
+        <div id="game-grid" class="game-grid"></div>
+      </div>
     </section>
 
     <!-- ==================== 2. GAME STAGE SCREEN ==================== -->

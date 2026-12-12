@@ -103,6 +103,8 @@ window.WhoIsItApp = (() => {
     document.getElementById('val-taggers').textContent = String(taggerCount);
     document.getElementById('random-pool-summary').textContent =
       `선택된 ${enabledIds.size}개 게임 중 랜덤 출격`;
+    const badge = document.getElementById('accordion-count');
+    if (badge) badge.textContent = `${enabledIds.size} / ${GAMES.length}`;
     saveState();
   }
 
@@ -281,6 +283,18 @@ window.WhoIsItApp = (() => {
     updateSteppers();
     renderGameGrid();
   });
+
+  const btnAccordion = document.getElementById('btn-games-accordion');
+  const gamesDrawer = document.getElementById('games-drawer');
+  if (btnAccordion && gamesDrawer) {
+    btnAccordion.addEventListener('click', () => {
+      const willOpen = gamesDrawer.classList.contains('hidden');
+      gamesDrawer.classList.toggle('hidden', !willOpen);
+      btnAccordion.classList.toggle('open', willOpen);
+      btnAccordion.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+      FX.sfx.tap();
+    });
+  }
 
   const btnSound = document.getElementById('btn-sound');
   const btnHaptic = document.getElementById('btn-haptic');
