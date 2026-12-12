@@ -35,7 +35,7 @@
 # local.properties에 본인 Android SDK 경로 지정 후:
 gradle assembleDebug
 ```
-생성된 APK 경로: `app/build/outputs/apk/debug/app-debug.apk`
+생성된 APK 경로: `app/build/outputs/apk/debug/whoisit_v0.1.apk`
 
 ### GitHub Actions 자동 빌드
 - `.github/workflows/build-apk.yml`이 포함되어 있어 `main` 브랜치 푸시 또는 **Actions** 탭에서 수동 실행 시 자동으로 Debug APK가 빌드됩니다.
