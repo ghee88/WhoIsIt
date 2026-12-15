@@ -395,9 +395,165 @@ window.TimingGames = (() => {
     };
   }
 
+  // ==================== 4. 소수점 둘째자리 곱하기 ====================
+  function digitMultiply(container, config, onComplete) {
+    let destroyed = false;
+    let current = 0;
+    let step = 'ready1'; // ready1 | run1 | ready2 | run2 | shown
+    let startAt = 0;
+    let rafId = null;
+    let firstTimeStr = null;
+    let firstDigit = null;
+    let secondTimeStr = null;
+    let secondDigit = null;
+    const records = [];
+
+    function renderTimeWithHighlight(str) {
+      // e.g. "3.28" -> "3.2" + highlighted "8"
+      const head = str.slice(0, -1);
+      const last = str.slice(-1);
+      return `${head}<span style="color:#F43F5E;text-shadow:0 0 22px rgba(244,63,94,0.75);">${last}</span>`;
+    }
+
+    function render() {
+      if (destroyed) return;
+      const pNum = current + 1;
+      firstTimeStr = secondTimeStr = null;
+      firstDigit = secondDigit = null;
+
+      container.innerHTML = `
+        <div class="turn-screen">
+          <div class="player-badge">✖️ 플레이어 ${pNum} / ${config.playerCount}</div>
+          <div style="width:100%;display:flex;flex-direction:column;align-items:center;gap:10px;">
+            <p style="font-size:13px;color:#94A3B8;">스톱워치를 2번 멈춰 <strong style="color:#F43F5E">소수점 둘째자리</strong>를 곱하세요!<br>0이 나오면 0점 · <strong style="color:#22D3EE">가장 낮은 점수가 술래!</strong></p>
+            <div id="dm-time" class="big-display">0.00</div>
+            <div id="dm-formula" style="font-size:20px;font-weight:900;color:#E2E8F0;min-height:30px;">1차 ? × 2차 ? = ?</div>
+            <div id="dm-sub" style="font-size:12px;color:#94A3B8;min-height:18px;"></div>
+          </div>
+          <button id="dm-btn" class="action-pad">1차 스톱워치 시작</button>
+          <div class="mini-log" id="dm-log"></div>
+        </div>
+      `;
+      updateLog();
+
+      const timeEl = container.querySelector('#dm-time');
+      const formulaEl = container.querySelector('#dm-formula');
+      const subEl = container.querySelector('#dm-sub');
+      const btn = container.querySelector('#dm-btn');
+
+      function loop() {
+        if (destroyed || (step !== 'run1' && step !== 'run2')) return;
+        const elapsed = (performance.now() - startAt) / 1000;
+        timeEl.textContent = elapsed.toFixed(2);
+        rafId = requestAnimationFrame(loop);
+      }
+
+      btn.addEventListener('click', () => {
+        if (step === 'ready1') {
+          step = 'run1';
+          startAt = performance.now();
+          btn.classList.add('danger');
+          btn.textContent = '1차 STOP!! ✋';
+          subEl.textContent = '원하는 순간에 멈추세요!';
+          FX.sfx.go();
+          loop();
+        } else if (step === 'run1') {
+          step = 'ready2';
+          if (rafId) cancelAnimationFrame(rafId);
+          firstTimeStr = ((performance.now() - startAt) / 1000).toFixed(2);
+          firstDigit = parseInt(firstTimeStr.slice(-1), 10);
+          timeEl.innerHTML = renderTimeWithHighlight(firstTimeStr);
+          formulaEl.innerHTML = `<span style="color:#22D3EE">${firstDigit}</span> × 2차 ? = ?`;
+          subEl.textContent = firstDigit === 0 ? '😱 앗 1차에서 0이 나왔습니다!!' : `1차 숫자 [${firstDigit}] 확보! 이제 2차 도전!`;
+          if (firstDigit === 0) FX.sfx.fail();
+          else FX.sfx.pop();
+          btn.classList.remove('danger');
+          btn.textContent = '2차 스톱워치 시작';
+        } else if (step === 'ready2') {
+          step = 'run2';
+          startAt = performance.now();
+          btn.classList.add('danger');
+          btn.textContent = '2차 STOP!! ✋';
+          subEl.textContent = '두 번째 숫자를 잡으세요!';
+          FX.sfx.go();
+          loop();
+        } else if (step === 'run2') {
+          step = 'shown';
+          if (rafId) cancelAnimationFrame(rafId);
+          secondTimeStr = ((performance.now() - startAt) / 1000).toFixed(2);
+          secondDigit = parseInt(secondTimeStr.slice(-1), 10);
+          const score = firstDigit * secondDigit;
+          records.push({
+            name: `플레이어 ${pNum}`,
+            firstTimeStr,
+            secondTimeStr,
+            firstDigit,
+            secondDigit,
+            score,
+          });
+
+          timeEl.innerHTML = renderTimeWithHighlight(secondTimeStr);
+          formulaEl.innerHTML = `<span style="color:#22D3EE">${firstDigit}</span> × <span style="color:#F43F5E">${secondDigit}</span> = <strong style="color:${score === 0 ? '#F43F5E' : (score >= 40 ? '#10B981' : '#F59E0B')}">${score}점</strong>`;
+          subEl.textContent = score === 0 ? '💀 0점 폭망!!' : (score >= 56 ? '👑 미친 대박 점수!!' : '기록 저장 완료!');
+          if (score === 0) FX.sfx.boom();
+          else if (score >= 56) FX.sfx.win();
+          else FX.sfx.pop();
+          updateLog();
+
+          btn.classList.remove('danger');
+          btn.classList.add('go');
+          btn.textContent = current + 1 < config.playerCount
+            ? `다음: 플레이어 ${pNum + 1} →`
+            : '최종 술래 발표 💀';
+        } else if (step === 'shown') {
+          current++;
+          if (current < config.playerCount) {
+            step = 'ready1';
+            render();
+          } else {
+            // 점수가 가장 낮은 사람이 술래! (동점이면 랜덤 섞어 공정 결정)
+            const sorted = [...records]
+              .map(r => ({ ...r, tie: Math.random() }))
+              .sort((a, b) => (a.score !== b.score ? a.score - b.score : a.tie - b.tie));
+            const taggerSet = new Set(sorted.slice(0, config.taggerCount).map(r => r.name));
+            FX.sfx.boom();
+            FX.burstConfetti();
+            onComplete({
+              subtitle: '곱셈 점수가 가장 낮은 술래 당첨!',
+              winners: sorted.slice(0, config.taggerCount).map(r => ({
+                name: r.name,
+                detail: `${r.firstDigit}×${r.secondDigit} = ${r.score}점`,
+              })),
+              board: sorted.map(r => ({
+                name: r.name,
+                detail: `${r.firstDigit}×${r.secondDigit} = ${r.score}점 (${r.firstTimeStr}, ${r.secondTimeStr})`,
+                isTagger: taggerSet.has(r.name),
+              })),
+            });
+          }
+        }
+      });
+    }
+
+    function updateLog() {
+      const log = container.querySelector('#dm-log');
+      if (!log) return;
+      log.innerHTML = records.map(r =>
+        `<span class="log-pill ${r.score === 0 ? 'boom' : ''}">${r.name}: ${r.firstDigit}×${r.secondDigit}=${r.score}점</span>`
+      ).join('');
+    }
+
+    render();
+    return () => {
+      destroyed = true;
+      if (rafId) cancelAnimationFrame(rafId);
+    };
+  }
+
   return {
     'blind-5sec': blind5Sec,
     'blind-chicken': blindChicken,
     'green-light': greenLight,
+    'digit-multiply': digitMultiply,
   };
 })();

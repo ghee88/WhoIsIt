@@ -65,6 +65,22 @@ window.WhoIsItApp = (() => {
       tagClass: 'tag-luck',
       desc: '고속 스핀과 슬로우모션으로 운명의 술래 추첨',
     },
+    {
+      id: 'water-cup',
+      name: '컵에 물따르기',
+      emoji: '🚰',
+      tag: '복불복',
+      tagClass: 'tag-luck',
+      desc: '수도꼭지로 물 채우기! 컵을 넘치게 한 사람이 술래',
+    },
+    {
+      id: 'digit-multiply',
+      name: '소수점 곱하기',
+      emoji: '✖️',
+      tag: '타이밍',
+      tagClass: 'tag-timing',
+      desc: '초시계 2번 멈춰 소수점 둘째자리 곱! 최저점이 술래',
+    },
   ];
 
   const REGISTRY = {
@@ -75,10 +91,14 @@ window.WhoIsItApp = (() => {
 
   let playerCount = parseInt(localStorage.getItem('whoisit_players') || '4', 10);
   let taggerCount = parseInt(localStorage.getItem('whoisit_taggers') || '1', 10);
+  const POOL_VER = 'v0.5';
   let enabledIds = new Set(
-    JSON.parse(localStorage.getItem('whoisit_pool') || JSON.stringify(GAMES.map(g => g.id)))
+    localStorage.getItem('whoisit_pool_ver') === POOL_VER
+      ? JSON.parse(localStorage.getItem('whoisit_pool') || JSON.stringify(GAMES.map(g => g.id)))
+      : GAMES.map(g => g.id)
   );
   if (enabledIds.size === 0) enabledIds = new Set(GAMES.map(g => g.id));
+  localStorage.setItem('whoisit_pool_ver', POOL_VER);
 
   let activeGameId = null;
   let cleanupCurrent = null;
