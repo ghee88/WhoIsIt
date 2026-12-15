@@ -27,20 +27,20 @@ window.LuckGames = (() => {
     function nextActivePlayer() {
       for (let i = 0; i < config.playerCount; i++) {
         const idx = (turn + i) % config.playerCount;
-        const name = `플레이어 ${idx + 1}`;
+        const name = window.getPlayer(idx).label;
         if (!foundTaggers.includes(name)) {
           turn = idx;
           return name;
         }
       }
-      return `플레이어 1`;
+      return window.getPlayer(0).label;
     }
 
     let currentPlayer = nextActivePlayer();
 
     container.innerHTML = `
       <div class="turn-screen">
-        <div id="mt-turn" class="player-badge">🐊 ${currentPlayer} 차례</div>
+        <div id="mt-turn" class="player-badge">${currentPlayer} 차례</div>
         <div>
           <p id="mt-status" style="font-size:13px;color:#94A3B8;margin-bottom:14px;">
             숨겨진 지뢰 <strong style="color:#F43F5E">${mineCount}개</strong> · 돌아가며 하나씩 누르세요!
@@ -75,8 +75,8 @@ window.LuckGames = (() => {
             finishTimer = setTimeout(() => {
               if (destroyed) return;
               const board = [];
-              for (let p = 1; p <= config.playerCount; p++) {
-                const n = `플레이어 ${p}`;
+              for (let p = 0; p < config.playerCount; p++) {
+                const n = window.getPlayer(p).label;
                 const isT = foundTaggers.includes(n);
                 board.push({ name: n, detail: isT ? '💣 지뢰 폭발!' : '✅ 무사 생존', isTagger: isT });
               }
@@ -89,7 +89,7 @@ window.LuckGames = (() => {
           } else {
             turn = (turn + 1) % config.playerCount;
             currentPlayer = nextActivePlayer();
-            turnEl.textContent = `🐊 ${currentPlayer} 차례`;
+            turnEl.textContent = `${currentPlayer} 차례`;
             const rem = mineCount - foundTaggers.length;
             statusEl.innerHTML = `남은 지뢰 <strong style="color:#F43F5E">${rem}개</strong> · 긴장하세요!`;
           }
@@ -125,7 +125,7 @@ window.LuckGames = (() => {
 
     container.innerHTML = `
       <div class="stage-hud">
-        <div id="race-banner" class="hud-pill">각자 캐릭터(P1~P${config.playerCount})를 확인하고 출발하세요! (꼴찌 ${config.taggerCount}명 술래)</div>
+        <div id="race-banner" class="hud-pill">각자 동물을 확인하고 출발하세요! (꼴찌 ${config.taggerCount}명 술래)</div>
       </div>
       <canvas id="race-canvas" class="touch-canvas"></canvas>
       <div id="race-start-wrap" style="position:absolute;left:18px;right:18px;bottom:24px;display:flex;justify-content:center;z-index:10;">
@@ -149,17 +149,20 @@ window.LuckGames = (() => {
     resize();
     window.addEventListener('resize', resize);
 
-    const racers = Array.from({ length: config.playerCount }, (_, i) => ({
-      name: `P${i + 1}`,
-      fullName: `플레이어 ${i + 1}`,
-      icon: RACER_ICONS[i % RACER_ICONS.length],
-      color: COLORS[i % COLORS.length],
-      pos: 0, // 0..100
-      vel: 9 + Math.random() * 4,
-      effect: '',
-      effectUntil: 0,
-      finishedAt: null,
-    }));
+    const racers = Array.from({ length: config.playerCount }, (_, i) => {
+      const p = window.getPlayer(i);
+      return {
+        name: p.name,
+        fullName: p.label,
+        icon: p.emoji,
+        color: p.color,
+        pos: 0, // 0..100
+        vel: 9 + Math.random() * 4,
+        effect: '',
+        effectUntil: 0,
+        finishedAt: null,
+      };
+    });
 
     let nextEventAt = 0;
     let lastTs = performance.now();
@@ -258,9 +261,9 @@ window.LuckGames = (() => {
           if (destroyed) return;
           onComplete({
             subtitle: '대환장 레이스 꼴찌 술래 당첨!',
-            winners: losers.map(r => ({ name: `${r.icon} ${r.fullName}`, detail: '꼴찌!' })),
+            winners: losers.map(r => ({ name: r.fullName, detail: '꼴찌!' })),
             board: ranked.map((r, idx) => ({
-              name: `${idx + 1}등 · ${r.icon} ${r.fullName}`,
+              name: `${idx + 1}등 · ${r.fullName}`,
               detail: loserSet.has(r.fullName) ? '💀 술래!' : '🏁 완주',
               isTagger: loserSet.has(r.fullName),
             })),
@@ -276,7 +279,7 @@ window.LuckGames = (() => {
       const topPad = 76;
       const bottomPad = started ? 24 : 114;
       const laneH = (h - topPad - bottomPad) / racers.length;
-      const startX = 48;
+      const startX = 62;
       const finishX = w - 34;
 
       // 결승선 체크무늬
@@ -348,11 +351,14 @@ window.LuckGames = (() => {
     let rafId = null;
     let finishTimer = null;
 
-    let remaining = Array.from({ length: config.playerCount }, (_, i) => ({
-      name: `플레이어 ${i + 1}`,
-      short: `P${i + 1}`,
-      color: COLORS[i % COLORS.length],
-    }));
+    let remaining = Array.from({ length: config.playerCount }, (_, i) => {
+      const p = window.getPlayer(i);
+      return {
+        name: p.label,
+        short: `${p.emoji} ${p.name}`,
+        color: p.color,
+      };
+    });
     const picked = [];
 
     container.innerHTML = `
@@ -464,7 +470,7 @@ window.LuckGames = (() => {
             finishTimer = setTimeout(() => {
               if (destroyed) return;
               const board = Array.from({ length: config.playerCount }, (_, i) => {
-                const name = `플레이어 ${i + 1}`;
+                const name = window.getPlayer(i).label;
                 const isT = picked.includes(name);
                 return { name, detail: isT ? '🎯 룰렛 당첨!' : '✅ 통과', isTagger: isT };
               });
@@ -525,21 +531,21 @@ window.LuckGames = (() => {
     function nextActivePlayer() {
       for (let i = 0; i < config.playerCount; i++) {
         const idx = (turn + i) % config.playerCount;
-        const name = `플레이어 ${idx + 1}`;
+        const name = window.getPlayer(idx).label;
         if (!losers.includes(name)) {
           turn = idx;
           return name;
         }
       }
-      return '플레이어 1';
+      return window.getPlayer(0).label;
     }
 
     let currentPlayer = nextActivePlayer();
 
     container.innerHTML = `
       <div class="turn-screen" style="padding:14px 16px 20px;gap:8px;">
-        <div id="wc-turn" class="player-badge">💧 ${currentPlayer} 차례</div>
-        <div id="wc-status" style="font-size:12px;color:#94A3B8;">버튼을 꾹 눌러 물을 따르세요! (최소 4% 이상 · 넘치면 탈락!)</div>
+        <div id="wc-turn" class="player-badge">${currentPlayer} 차례</div>
+        <div id="wc-status" style="font-size:12px;color:#94A3B8;">버튼을 눌러 물을 따르세요! 조금이라도 따르고 떼면 다음 차례 · 넘치면 탈락!</div>
         <canvas id="wc-canvas" width="280" height="310" style="width:260px;height:290px;max-height:46vh;touch-action:none;"></canvas>
         <div style="width:100%;max-width:340px;display:flex;flex-direction:column;gap:8px;">
           <button id="wc-btn" class="action-pad" style="height:88px;font-size:20px;">🚰 꾹 눌러서 물 따르기</button>
@@ -572,18 +578,21 @@ window.LuckGames = (() => {
       pouring = false;
       btn.classList.remove('danger');
 
-      if (pouredThisTurn < 4.0) {
-        statusEl.innerHTML = `<strong style="color:#F59E0B">너무 조금 따랐어요! 조금 더 꾹 눌러주세요 😅</strong>`;
-        btn.textContent = '🚰 조금 더 따르기!';
-        FX.sfx.tick(300);
-        return;
+      // 아주 살짝 탭해도 최소 한 방울은 따라지도록 보정
+      if (pouredThisTurn <= 0) {
+        level += 0.6;
+        pouredThisTurn = 0.6;
+        if (level >= overflowLimit) {
+          triggerSpill();
+          return;
+        }
       }
 
-      // 안전 통과 → 다음 차례!
+      // 조금이라도 따라졌으면 즉시 다음 차례!
       FX.sfx.pop();
       turn = (turn + 1) % config.playerCount;
       currentPlayer = nextActivePlayer();
-      turnEl.textContent = `💧 ${currentPlayer} 차례`;
+      turnEl.textContent = `${currentPlayer} 차례`;
       const pctView = Math.min(100, Math.round(level));
       statusEl.innerHTML = pctView >= 85
         ? `<strong style="color:#F43F5E">⚠️ 수위 ${pctView}%! 한 방울만 더 들어가도 넘칠 듯!!</strong>`
@@ -618,7 +627,7 @@ window.LuckGames = (() => {
         finishTimer = setTimeout(() => {
           if (destroyed) return;
           const board = Array.from({ length: config.playerCount }, (_, i) => {
-            const name = `플레이어 ${i + 1}`;
+            const name = window.getPlayer(i).label;
             const isT = losers.includes(name);
             return { name, detail: isT ? '🌊 물 넘침!' : '✅ 아슬아슬 생존', isTagger: isT };
           });
@@ -640,7 +649,7 @@ window.LuckGames = (() => {
           btn.disabled = false;
           turn = (turn + 1) % config.playerCount;
           currentPlayer = nextActivePlayer();
-          turnEl.textContent = `💧 ${currentPlayer} 차례`;
+          turnEl.textContent = `${currentPlayer} 차례`;
           statusEl.textContent = `새 컵! 남은 술래 ${rem}명 · 꾹 눌러 물을 따르세요!`;
           btn.textContent = '🚰 꾹 눌러서 물 따르기';
         }, 1400);

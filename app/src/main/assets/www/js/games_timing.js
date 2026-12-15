@@ -15,9 +15,11 @@ window.TimingGames = (() => {
     function render() {
       if (destroyed) return;
       const pNum = current + 1;
+      const curP = window.getPlayer(current);
+      const nextP = window.getPlayer(current + 1);
       container.innerHTML = `
         <div class="turn-screen">
-          <div class="player-badge">👤 플레이어 ${pNum} / ${config.playerCount}</div>
+          <div class="player-badge">${curP.label} 차례 (${pNum}/${config.playerCount})</div>
           <div>
             <p style="font-size:13px;color:#94A3B8;margin-bottom:8px;">3.00초부터 숫자가 숨겨집니다!<br>정확히 <strong style="color:#22D3EE">5.00초</strong>에 멈추세요</p>
             <div id="b5-time" class="big-display">0.00</div>
@@ -47,7 +49,7 @@ window.TimingGames = (() => {
           if (rafId) cancelAnimationFrame(rafId);
           const elapsed = (performance.now() - startAt) / 1000;
           const diff = Math.abs(elapsed - 5.0);
-          records.push({ name: `플레이어 ${pNum}`, elapsed, diff });
+          records.push({ name: curP.label, elapsed, diff });
           timeEl.classList.remove('blind');
           timeEl.textContent = `${elapsed.toFixed(2)}s`;
           subEl.innerHTML = `오차 <strong style="color:${diff < 0.25 ? '#10B981' : '#F43F5E'}">±${diff.toFixed(2)}초</strong>`;
@@ -56,7 +58,7 @@ window.TimingGames = (() => {
 
           if (current + 1 < config.playerCount) {
             btn.classList.remove('danger');
-            btn.textContent = `다음: 플레이어 ${pNum + 1} →`;
+            btn.textContent = `다음: ${nextP.label} →`;
           } else {
             btn.classList.remove('danger');
             btn.classList.add('go');
@@ -131,12 +133,14 @@ window.TimingGames = (() => {
     function render() {
       if (destroyed) return;
       const pNum = current + 1;
+      const curP = window.getPlayer(current);
+      const nextP = window.getPlayer(current + 1);
       pct = 0;
       speed = 26 + Math.random() * 14; // 사람마다 미세하게 다른 충전 속도!
 
       container.innerHTML = `
         <div class="turn-screen">
-          <div class="player-badge">🐔 플레이어 ${pNum} / ${config.playerCount}</div>
+          <div class="player-badge">${curP.label} 차례 (${pNum}/${config.playerCount})</div>
           <div style="width:100%;display:flex;flex-direction:column;align-items:center;gap:12px;">
             <p style="font-size:13px;color:#94A3B8;">버튼을 꾹 눌러 게이지를 채우세요!<br><strong style="color:#A855F7">68% 이후 블라인드</strong> · <strong style="color:#F43F5E">100% 넘기면 폭발!</strong></p>
             <div id="ck-val" class="big-display">0%</div>
@@ -191,13 +195,13 @@ window.TimingGames = (() => {
           subEl.textContent = pct >= 90 ? '🔥 미친 강심장!!' : '생존! 다른 사람 결과를 지켜보세요';
           FX.sfx.pop();
         }
-        records.push({ name: `플레이어 ${pNum}`, pct, exploded });
+        records.push({ name: curP.label, pct, exploded });
         updateLog();
 
         btn.classList.remove('danger');
         btn.classList.add('go');
         btn.textContent = current + 1 < config.playerCount
-          ? `다음: 플레이어 ${pNum + 1} →`
+          ? `다음: ${nextP.label} →`
           : '최종 술래 발표 💀';
       }
 
@@ -289,9 +293,11 @@ window.TimingGames = (() => {
     function render() {
       if (destroyed) return;
       const pNum = current + 1;
+      const curP = window.getPlayer(current);
+      const nextP = window.getPlayer(current + 1);
       container.innerHTML = `
         <div class="turn-screen">
-          <div class="player-badge">🚦 플레이어 ${pNum} / ${config.playerCount}</div>
+          <div class="player-badge">${curP.label} 차례 (${pNum}/${config.playerCount})</div>
           <div>
             <p style="font-size:13px;color:#94A3B8;margin-bottom:8px;">초록불이 켜지는 순간 바로 탭하세요!<br><strong style="color:#F43F5E">빨간불에 누르면 부정출발!</strong></p>
             <div id="gl-val" class="big-display">READY</div>
@@ -334,25 +340,25 @@ window.TimingGames = (() => {
           // 부정출발!
           if (waitTimer) clearTimeout(waitTimer);
           state = 'shown';
-          records.push({ name: `플레이어 ${pNum}`, ms: 99999, falseStart: true });
+          records.push({ name: curP.label, ms: 99999, falseStart: true });
           valEl.textContent = '🚨 반칙!';
           valEl.style.color = '#F43F5E';
           subEl.textContent = '너무 빨리 눌렀습니다 (부정출발 최하위 처리)';
           FX.sfx.fail();
           updateLog();
           btn.classList.remove('danger');
-          btn.textContent = current + 1 < config.playerCount ? `다음: 플레이어 ${pNum + 1} →` : '결과 발표 보기 💀';
+          btn.textContent = current + 1 < config.playerCount ? `다음: ${nextP.label} →` : '결과 발표 보기 💀';
         } else if (state === 'go') {
           state = 'shown';
           const ms = Math.round(performance.now() - goAt);
-          records.push({ name: `플레이어 ${pNum}`, ms, falseStart: false });
+          records.push({ name: curP.label, ms, falseStart: false });
           valEl.textContent = `${ms}ms`;
           valEl.style.color = ms < 280 ? '#22D3EE' : '#F8FAFC';
           subEl.textContent = ms < 240 ? '⚡ 빛의 반사신경!' : (ms < 360 ? '👍 준수한 속도!' : '🐢 살짝 느렸어요...');
           FX.sfx.pop();
           updateLog();
           btn.classList.remove('go');
-          btn.textContent = current + 1 < config.playerCount ? `다음: 플레이어 ${pNum + 1} →` : '결과 발표 보기 💀';
+          btn.textContent = current + 1 < config.playerCount ? `다음: ${nextP.label} →` : '결과 발표 보기 💀';
         } else if (state === 'shown') {
           current++;
           if (current < config.playerCount) {
@@ -418,12 +424,14 @@ window.TimingGames = (() => {
     function render() {
       if (destroyed) return;
       const pNum = current + 1;
+      const curP = window.getPlayer(current);
+      const nextP = window.getPlayer(current + 1);
       firstTimeStr = secondTimeStr = null;
       firstDigit = secondDigit = null;
 
       container.innerHTML = `
         <div class="turn-screen">
-          <div class="player-badge">✖️ 플레이어 ${pNum} / ${config.playerCount}</div>
+          <div class="player-badge">${curP.label} 차례 (${pNum}/${config.playerCount})</div>
           <div style="width:100%;display:flex;flex-direction:column;align-items:center;gap:10px;">
             <p style="font-size:13px;color:#94A3B8;">스톱워치를 2번 멈춰 <strong style="color:#F43F5E">소수점 둘째자리</strong>를 곱하세요!<br>0이 나오면 0점 · <strong style="color:#22D3EE">가장 낮은 점수가 술래!</strong></p>
             <div id="dm-time" class="big-display">0.00</div>
@@ -484,7 +492,7 @@ window.TimingGames = (() => {
           secondDigit = parseInt(secondTimeStr.slice(-1), 10);
           const score = firstDigit * secondDigit;
           records.push({
-            name: `플레이어 ${pNum}`,
+            name: curP.label,
             firstTimeStr,
             secondTimeStr,
             firstDigit,
@@ -503,7 +511,7 @@ window.TimingGames = (() => {
           btn.classList.remove('danger');
           btn.classList.add('go');
           btn.textContent = current + 1 < config.playerCount
-            ? `다음: 플레이어 ${pNum + 1} →`
+            ? `다음: ${nextP.label} →`
             : '최종 술래 발표 💀';
         } else if (step === 'shown') {
           current++;

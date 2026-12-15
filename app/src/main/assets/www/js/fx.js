@@ -1,3 +1,18 @@
+// 공용 동물 플레이어 캐릭터 매핑 (최대 10명)
+window.PLAYERS = [
+  { emoji: '🐐', name: '염소',   label: '🐐 염소',   color: '#22D3EE' },
+  { emoji: '🐷', name: '돼지',   label: '🐷 돼지',   color: '#F43F5E' },
+  { emoji: '🐮', name: '소',     label: '🐮 소',     color: '#A855F7' },
+  { emoji: '🦖', name: '공룡',   label: '🦖 공룡',   color: '#10B981' },
+  { emoji: '🦊', name: '여우',   label: '🦊 여우',   color: '#F59E0B' },
+  { emoji: '🐼', name: '판다',   label: '🐼 판다',   color: '#3B82F6' },
+  { emoji: '🐸', name: '개구리', label: '🐸 개구리', color: '#84CC16' },
+  { emoji: '🦁', name: '사자',   label: '🦁 사자',   color: '#FB923C' },
+  { emoji: '🐧', name: '펭귄',   label: '🐧 펭귄',   color: '#EC4899' },
+  { emoji: '🐙', name: '문어',   label: '🐙 문어',   color: '#E879F9' },
+];
+window.getPlayer = (index) => window.PLAYERS[index % window.PLAYERS.length];
+
 // Web Audio 합성 효과음 + Android 네이티브 햅틱 진동 + 콘페티 엔진
 window.FX = (() => {
   let soundOn = localStorage.getItem('whoisit_sound') !== '0';

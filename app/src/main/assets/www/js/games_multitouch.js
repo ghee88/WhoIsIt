@@ -59,13 +59,14 @@ window.MultitouchGames = (() => {
         const x = t.clientX - rect.left;
         const y = t.clientY - rect.top;
         if (!fingers.has(t.identifier)) {
-          const color = PALETTE[colorCursor % PALETTE.length];
+          const animal = window.getPlayer(colorCursor);
           colorCursor++;
           fingers.set(t.identifier, {
             id: t.identifier,
             x, y,
-            color,
-            label: `P${fingers.size + 1}`,
+            color: animal.color,
+            emoji: animal.emoji,
+            label: animal.label,
             eliminated: false,
             winner: false,
           });
@@ -126,18 +127,18 @@ window.MultitouchGames = (() => {
       resultTimer = setTimeout(() => {
         if (destroyed) return;
         const winners = all.filter(f => f.winner).map(f => ({
-          name: `손가락 ${f.label}`,
+          name: f.label,
           detail: '🎯 스포트라이트 당첨',
         }));
         const board = all.map(f => ({
-          name: `손가락 ${f.label}`,
+          name: f.label,
           detail: f.winner ? '💀 술래 당첨!' : '✅ 생존',
           isTagger: f.winner,
         }));
         onComplete({
           winners,
           board,
-          subtitle: '운명의 손가락이 선택되었습니다!',
+          subtitle: '운명의 동물이 선택되었습니다!',
         });
       }, 1150);
     }
@@ -211,10 +212,10 @@ window.MultitouchGames = (() => {
         ctx.fill();
 
         ctx.fillStyle = '#080B14';
-        ctx.font = '900 15px sans-serif';
+        ctx.font = '24px sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(f.winner ? '💀' : f.label, f.x, f.y);
+        ctx.fillText(f.winner ? '💀' : f.emoji, f.x, f.y);
         ctx.restore();
       }
 
@@ -287,13 +288,14 @@ window.MultitouchGames = (() => {
         const y = t.clientY - rect.top;
         if (!fingers.has(t.identifier)) {
           if (phase === 'live') continue; // 진행 중 새 손가락 난입 무시
-          const color = PALETTE[colorCursor % PALETTE.length];
+          const animal = window.getPlayer(colorCursor);
           colorCursor++;
           fingers.set(t.identifier, {
             id: t.identifier,
             x, y,
-            color,
-            label: `P${fingers.size + 1}`,
+            color: animal.color,
+            emoji: animal.emoji,
+            label: animal.label,
             hasBomb: false,
             immunityUntil: 0,
             escaped: false,
@@ -381,11 +383,11 @@ window.MultitouchGames = (() => {
       resultTimer = setTimeout(() => {
         if (destroyed) return;
         const winners = all.filter(f => f.boomed).map(f => ({
-          name: `손가락 ${f.label}`,
+          name: f.label,
           detail: f.escaped ? '🚨 손 떼서 반칙 폭발' : '💣 폭탄 보유 폭발',
         }));
         const board = all.map(f => ({
-          name: `손가락 ${f.label}`,
+          name: f.label,
           detail: f.boomed ? (f.escaped ? '🚨 반칙 폭발!' : '💥 폭탄 폭발!') : '🏃 도망 성공!',
           isTagger: f.boomed,
         }));
@@ -481,10 +483,10 @@ window.MultitouchGames = (() => {
         ctx.fill();
 
         ctx.fillStyle = '#080B14';
-        ctx.font = isBomb ? '24px sans-serif' : '900 15px sans-serif';
+        ctx.font = '24px sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(f.boomed ? '💥' : (isBomb ? '💣' : f.label), x, y);
+        ctx.fillText(f.boomed ? '💥' : (isBomb ? '💣' : f.emoji), x, y);
         ctx.restore();
       }
 
